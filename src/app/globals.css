@@ -118,7 +118,14 @@ body {
   }
 }
 
-
+.bread-factory-font {
+  font-family: "blackadder", cursive;
+  color: #c56517;
+}
+.brand-tagline {
+  font-family: "Pacifico", cursive;
+  color: #1E3A8A;
+}
 
 
 

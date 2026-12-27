@@ -3,7 +3,7 @@ import React from "react";
 
 const Location = () => {
   return (
-    <div className=" flex flex-col">
+    <div className="flex flex-col min-h-[90vh]">
       <div>
         <h1 className="text-center md:text-2xl my-8">
           Click Anywhere to take to location{" "}
@@ -26,11 +26,20 @@ const Location = () => {
        
           <h1>Rs.No. 160/25, 160/26, Gundusalai, salai St.,</h1>
           <h1>Moolakulam Oulgaret, Puducherry-605010.</h1>
-          <div className="flex flex-row">
-            <Image alt="logo-whats3words" src={"/assests/what3words.png"} width={30} height={30} />
-            <p>navy.zeal.relations</p>
-        
-        </div>
+          <a
+  href="https://what3words.com/navy.zeal.relations"
+  target="_blank"
+  rel="noopener noreferrer"
+  className="flex flex-row items-center"
+>
+  <Image
+    alt="logo-whats3words"
+    src={"/assests/what3words.png"}
+    width={30}
+    height={30}
+  />
+  <p>navy.zeal.relations</p>
+</a>
       </div>
     </div>
   );
