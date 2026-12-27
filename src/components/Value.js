@@ -58,7 +58,7 @@ const Value = () => {
           onClick={() => setActivePopup(null)}
         >
           <div
-            className="relative w-full max-w-lg max-h-[85vh] overflow-y-auto scrollbar-hide rounded-2xl bg-white p-6 md:p-8 shadow-2xl"
+            className="relative w-full max-w-lg max-h-[85vh] overflow-y-auto scrollbar-hide rounded-2xl bg-[#fff5e4] p-6 md:p-8 shadow-2xl"
             style={{
               scrollbarWidth: "none",
               msOverflowStyle: "none",
@@ -108,13 +108,12 @@ const Value = () => {
                   Just Pure Baking Goodness.
                 </p>
 
-                <p className="text-center text-gray-700 mt-5 leading-7">
+                <div className="text-center text-gray-700 mt-5 leading-7">
                   <span className="bread-factory-font">Bread Factory</span>
-                </p>
-
-                <p className="brand-tagline text-lg md:text-xl text-center">
-                  Where flavours and people meet.
-                </p>
+                  <p className="brand-tagline text-lg md:text-xl">
+                    Where flavours and people meet.
+                  </p>
+                </div>
 
                 <p className="text-center font-semibold text-[#c56517] mt-3">
                   Freshness You Can Trust, Taste You’ll Love!
@@ -224,11 +223,13 @@ const Value = () => {
                   Bread Factory
                 </p>
 
-                <p className="brand-tagline text-lg md:text-xl text-center">
-                  Where flavours and people meet.
-                </p>
-              </div>
-            )}
+   <p className="brand-tagline text-lg md:text-xl text-[#8a4310] text-center">
+  Where flavours and people meet.
+</p>
+
+  </div>
+)}
+
           </div>
         </div>
       )}

@@ -34,8 +34,8 @@ video {
 } */
 
 body {
-  color: var(--foreground);
-  background: var(--background);
+  color: #3b1f12;
+  background: #fffaf1;
   font-family: Arial, Helvetica, sans-serif;
 }
 

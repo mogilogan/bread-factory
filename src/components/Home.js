@@ -4,7 +4,7 @@ import React from "react";
 const Home = () => {
   return (
     <div className="w-full flex  flex-col  pt-10 bg-[]">
-      <div className="flex flex-col  flex-1  ">
+      <div className="flex flex-col  flex-1  "> 
         {/* Adjust the margin-bottom here to reduce the gap */}
         <div className="hidden sm:block  mx-auto pr-[140px]">
           <Image src={"/assests/logo.png"} width={85} height={85} alt="logo" />
@@ -13,7 +13,7 @@ const Home = () => {
         <p className="font-blackadder text-8xl sm:text-[150px] mt-[-20px] text-center text-[#c56517]">
   Bread Factory
         </p>
-        <p className=" font-pacifico sm:font-bold text-md sm:text-3xl text-center text-[#1E3A8A]">
+        <p className=" font-pacifico sm:font-bold text-md sm:text-3xl text-center text-[#8a4310]">
           Where Flavours and People Meet
         </p>
       </div>
