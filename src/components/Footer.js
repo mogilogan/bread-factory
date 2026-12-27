@@ -42,8 +42,8 @@ const Footer = () => {
             
         </div>
         <p className="mt-8 text-base leading-6 text-center text-gray-400">
-            2024 - Bread factory
-        </p>
+  2024 - <span className="bread-factory-font text-2xl">Bread Factory</span>
+</p>
     </div>
 
   )

@@ -10,10 +10,9 @@ const Story = () => {
   </h1>
         <div className="w-[80%] text-start font-indie   mx-auto text-[18px] md:text-[20px]   xl:text-[30px] order-last md:order-none md:row-span-2 md:col-span-2">
           <p>
-            Welcome to Bread Factory, where flavors and people meet! Since June
+            Welcome to <span className="bread-factory-font">Bread Factory</span>, where flavors and people meet! Since June
             2016, we&apos;ve been delighting customers with our premium quality
-            products and a steadfast commitment to a zero-chemical policy. At
-            Bread Factory, we specialize in creating customized celebration
+            products and a steadfast commitment to a zero-chemical policy. , we specialize in creating customized celebration
             cakes that make every occasion unforgettable. Our expert bakers
             craft each cake to perfection, ensuring your special moments are as
             sweet as can be.
@@ -66,7 +65,7 @@ const Story = () => {
             wholesome whole wheat bread that doesn&apos;t compromise on flavor. In
             addition to our cakes and cookies, we offer a wide variety of bread,
             buns, puffs, spicy rolls, and sandwiches to satisfy all your
-            cravings. Visit Bread Factory today and experience a place where
+            cravings. Visit <span className="bread-factory-font">Bread Factory</span> today and experience a place where
             every bite is a celebration!
           </p>
         </div>
