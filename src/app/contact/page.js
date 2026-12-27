@@ -50,7 +50,7 @@ export default function Contact() {
                 Name:
               </label>
               <input
-                className="w-full h-12 rounded-xl border p-3 border-black"
+                className="w-full h-12 rounded-xl border p-3 border-[#c56517] bg-white"
                 id="form-name"
                 autoComplete="name"
                 maxLength={50}
@@ -69,7 +69,7 @@ export default function Contact() {
                 maxLength={80}
                 name="email"
                 type="email"
-                className="w-full h-12 rounded-xl border p-3 border-black"
+                className="w-full h-12 rounded-xl border p-3 border-[#c56517] bg-white"
               />
             </div>
 
@@ -84,7 +84,7 @@ export default function Contact() {
                 maxLength={80}
                 name="mobile"
                 type="number"
-                className="w-full h-12 rounded-xl border p-3 border-black"
+                className="w-full h-12 rounded-xl border p-3 border-[#c56517] bg-white"
               />
             </div>
 
@@ -109,7 +109,7 @@ export default function Contact() {
                     setMessage(e.target.value);
                   }
                 }}
-                className="w-full rounded-xl border p-3 border-black"
+                className="w-full rounded-xl border p-3 border-[#c56517] bg-white"
               />
 
               <p className="text-right text-sm text-gray-500 mt-1">
@@ -124,7 +124,7 @@ export default function Contact() {
         </div>
 
         <button
-          className="w-full h-12 rounded bg-sky-400 text-white"
+          className="w-full h-12 rounded bg-[#a8520f] hover:bg-[#8a4310] text-white"
           type="submit"
         >
           Send
