@@ -1,0 +1,18 @@
+name: Vercel deployment link
+
+on: deployment_status
+
+permissions:
+  contents: read
+
+jobs:
+  deployment-link:
+    if: github.event.deployment_status.state == 'success' && github.event.deployment_status.environment_url != ''
+    runs-on: ubuntu-latest
+    steps:
+      - name: Publish deployment URL
+        env:
+          DEPLOYMENT_URL: ${{ github.event.deployment_status.environment_url }}
+        run: |
+          echo "### Vercel deployment" >> "$GITHUB_STEP_SUMMARY"
+          echo "[Open deployed site]($DEPLOYMENT_URL)" >> "$GITHUB_STEP_SUMMARY"
