@@ -39,7 +39,7 @@ const Nav = () => {
         scrolled ? "shadow-[0_6px_20px_rgba(197,101,23,0.2)]" : ""
       } ${hidden && !open ? "-translate-y-full" : "translate-y-0"}`}
     >
-      <nav className="mx-auto flex h-20 max-w-7xl items-center justify-between px-4 lg:px-8">
+      <nav className="flex h-20 w-full items-center justify-between px-4 lg:px-6">
         <Link href="/" onClick={() => setOpen(false)} className="flex items-center gap-2">
           <Image src="/assests/logo.png" alt="Bread Factory logo" width={56} height={56} />
           {!isHome && (

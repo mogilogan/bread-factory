@@ -92,7 +92,6 @@ body {
 
 .marqueeContainer {
   background-color: #d56e1a;
-
   overflow: hidden;
   white-space: nowrap;
   display: flex;
@@ -102,10 +101,21 @@ body {
 
 .marqueeContent {
   display: flex;
-  flex-direction: row;
-  gap: 30px;
+  flex-shrink: 0;
+  width: max-content;
+  animation: scroll 40s linear infinite;
+}
+
+.marqueeGroup {
+  display: flex;
+  flex-shrink: 0;
   align-items: center;
-  animation: scroll 20s linear infinite;
+  gap: 30px;
+  padding-right: 30px;
+}
+
+.marqueeGroup img {
+  flex-shrink: 0;
 }
 
 
@@ -138,6 +148,26 @@ body {
   width: 0 !important;
   height: 0 !important;
   display: none !important;
+}
+
+.cream-pour {
+  transform-origin: top;
+  animation: pour 1.4s ease-out both;
+}
+
+@keyframes pour {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cream-pour {
+    animation: none;
+  }
 }
 
 

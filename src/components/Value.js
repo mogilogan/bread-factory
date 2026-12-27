@@ -1,4 +1,3 @@
-
 "use client";
 
 import Image from "next/image";
@@ -8,15 +7,17 @@ const Value = () => {
   const [activePopup, setActivePopup] = useState(null);
 
   const features = [
-    { text: "Zero Chemical Policy", src: "assests/svg/no-chemical.svg" },
-    { text: "Personalized Cake", src: "assests/svg/cake.svg" },
-    { text: "More Flavours", src: "assests/svg/bread.svg" },
+    { text: "Zero Chemical Policy", src: "/assests/svg/no-chemical.svg",
+      base: "#f8eee8", top: "#6b4129", front: "#3B1F0F", back: "#241208" }, // dark chocolate
+    { text: "Personalized Cake", src: "/assests/svg/cake.svg",
+      base: "#fff0f2", top: "#f2717f", front: "#E63950", back: "#b3233a" }, // strawberry red
+    { text: "More Flavours", src: "/assests/svg/bread.svg",
+      base: "#f2eefa", top: "#5a3a8c", front: "#30105E", back: "#1f0a40" }, // deep purple
   ];
-
   return (
     <div>
       {/* Feature Buttons */}
-      <div className="flex flex-col md:flex-row justify-center items-center h-auto md:h-[400px] gap-10 md:gap-[10%] my-10">
+      <div className="flex flex-col md:flex-row justify-center items-center gap-10 md:gap-[7%] pt-6 pb-14">
         {features.map((item, index) => (
           <div
             key={index}
@@ -29,24 +30,62 @@ const Value = () => {
             }}
             role="button"
             tabIndex={0}
-            className="flex flex-row items-center justify-between w-[300px] h-[120px] px-8 py-2 cursor-pointer transition-all duration-300 hover:scale-[1.02]"
-            style={{
-              borderRadius: "66px",
-              background: "#e0e0e0",
-              boxShadow:
-                "inset -8px -8px 16px #5a5a5a, inset 8px 8px 16px #ffffff",
-            }}
+            className="group relative w-[320px] h-[160px] cursor-pointer overflow-hidden rounded-full border-2 shadow-[inset_0_-10px_16px_rgba(138,67,16,0.14),0_18px_32px_-14px_rgba(138,67,16,0.4)] transition-all duration-300 hover:-translate-y-1.5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#c56517]"
+            style={{ backgroundColor: item.base, borderColor: item.front }}
           >
-            <p className="flex justify-center items-center px-4 text-[#433636]">
+            {/* 3D poured cream */}
+            <svg
+              viewBox="0 -16 320 94"
+              preserveAspectRatio="none"
+              aria-hidden="true"
+              className="cream-pour absolute left-0 top-0 h-[94px] w-full drop-shadow-[0_5px_4px_rgba(138,67,16,0.3)]"
+            >
+              <defs>
+                <linearGradient id={`cream-${index}`} gradientUnits="userSpaceOnUse" x1="0" y1="-16" x2="0" y2="66">
+                  <stop offset="0%" stopColor={item.top} />
+                  <stop offset="50%" stopColor={item.front} />
+                  <stop offset="100%" stopColor={item.back} />
+                </linearGradient>
+              </defs>
+
+              {/* Back drip */}
+              <path
+                fill={item.back}
+                d="M0 -16H320V40C312 40 308 62 299 62S288 36 276 36C262 36 260 44 250 44C242 44 244 72 232 72S222 38 208 38C192 38 184 54 172 54S158 34 146 34C132 34 132 50 120 50S104 36 92 36C82 36 86 74 74 74S62 40 50 40C38 40 30 56 18 56S8 42 0 42Z"
+              />
+              {/* Front drip */}
+              <path
+                fill={`url(#cream-${index})`}
+                d="M0 -16H320V30C308 30 304 25 294 25C284 25 286 50 276 50C266 50 268 23 256 23C238 23 236 32 222 32C210 32 212 66 200 66C188 66 190 25 176 25C160 25 156 34 140 34C128 34 130 53 119 53C108 53 110 24 96 24C78 24 76 31 62 31C52 31 54 61 43 61C32 61 34 25 22 25C12 25 8 30 0 30Z"
+              />
+              {/* Glossy highlights */}
+              <path
+                fill="none"
+                stroke="#ffffff"
+                strokeWidth="3"
+                strokeLinecap="round"
+                opacity="0.85"
+                d="M70 -9C110 -13 150 -5 190 -9S235 -12 250 -9 M38 43Q37 54 42 57 M114 37Q113 46 118 49 M195 45Q194 58 199 62 M271 34Q270 43 275 46"
+              />
+            </svg>
+
+            {/* Name on top of the cream */}
+            <p className="absolute inset-x-0 top-4 whitespace-nowrap text-center font-pacifico text-[20px] leading-7 text-white [text-shadow:0_2px_4px_rgba(59,31,18,0.7)]">
               {item.text}
             </p>
-
-            <Image
-              src={item.src}
-              width={70}
-              height={70}
-              alt={item.text}
-            />
+            {/* Icon */}
+            <span
+              className="absolute bottom-2 left-1/2 flex h-16 w-16 -translate-x-1/2 items-center justify-center rounded-full border-2 bg-white shadow-md"
+              style={{ borderColor: item.back }}
+            >
+              <Image
+                src={item.src}
+                width={42}
+                height={42}
+                alt=""
+                className="h-[42px] w-[42px] object-contain transition-transform duration-300 group-hover:scale-110"
+              />
+            </span>
           </div>
         ))}
       </div>
@@ -203,7 +242,7 @@ const Value = () => {
                   ].map((flavour) => (
                     <li
                       key={flavour}
-                      className="rounded-xl bg-white p-3 border border-gray-100 shadow-sm"
+                      className="rounded-xl bg-[#fffaf0] p-3 border border-[#f5dfba] text-[#4a2414] shadow-sm"
                     >
                       {flavour}
                     </li>
@@ -223,13 +262,11 @@ const Value = () => {
                   Bread Factory
                 </p>
 
-   <p className="brand-tagline text-lg md:text-xl text-[#8a4310] text-center">
-  Where flavours and people meet.
-</p>
-
-  </div>
-)}
-
+                <p className="brand-tagline text-lg md:text-xl text-center">
+                  Where flavours and people meet.
+                </p>
+              </div>
+            )}
           </div>
         </div>
       )}
@@ -238,7 +275,12 @@ const Value = () => {
       <div className="z-2">
         <div className="marqueeContainer">
           <div className="marqueeContent">
-            <Content />
+            <div className="marqueeGroup">
+              <Content />
+            </div>
+            <div className="marqueeGroup" aria-hidden="true">
+              <Content />
+            </div>
           </div>
         </div>
       </div>
@@ -260,7 +302,7 @@ const Content = () => {
 
   return (
     <>
-      <p className="font-blackadder text-[80px] text-[#e690da]">
+      <p className="font-blackadder text-[80px] text-[#fff5e4]">
         Bread Factory
       </p>
 
@@ -274,7 +316,7 @@ const Content = () => {
         />
       ))}
 
-      <p className="font-blackadder text-[90px] text-[#8fd4e1]">
+      <p className="font-blackadder text-[90px] text-[#fff5e4]">
         Bread Factory
       </p>
 
@@ -288,7 +330,7 @@ const Content = () => {
         />
       ))}
 
-      <p className="font-blackadder text-[90px] text-[#8be46b]">
+      <p className="font-blackadder text-[90px] text-[#fff5e4]">
         Bread Factory
       </p>
 
