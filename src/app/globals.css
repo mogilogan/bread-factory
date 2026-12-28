@@ -170,6 +170,21 @@ body {
   }
 }
 
+/* Desktop: retain original two-line lettering */
+.mobile-brand-name {
+  display: none;
+}
+
+/* Mobile: show Bread Factory in one line */
+@media (max-width: 639px) {
+  .brand-name-vector {
+    display: none;
+  }
+
+  .mobile-brand-name {
+    display: block;
+  }
+}
 
 
 
