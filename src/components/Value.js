@@ -2,6 +2,9 @@
 
 import Image from "next/image";
 import React, { useState } from "react";
+import { Lora } from "next/font/google";
+
+const popupFont = Lora({ subsets: ["latin"] });
 
 const Value = () => {
   const [activePopup, setActivePopup] = useState(null);
@@ -97,7 +100,7 @@ const Value = () => {
           onClick={() => setActivePopup(null)}
         >
           <div
-            className="relative w-full max-w-lg max-h-[85vh] overflow-y-auto scrollbar-hide rounded-2xl bg-[#fff5e4] p-6 md:p-8 shadow-2xl"
+            className={`${popupFont.className} relative w-full max-w-lg max-h-[85vh] overflow-y-auto scrollbar-hide rounded-2xl bg-[#fff5e4] p-6 md:p-8 shadow-2xl`}
             style={{
               scrollbarWidth: "none",
               msOverflowStyle: "none",
@@ -121,7 +124,7 @@ const Value = () => {
                 </h2>
 
                 <p className="text-gray-700 leading-7 mb-4">
-                  At <span className="bread-factory-font">Bread Factory</span>,
+                  At <span className="bread-factory-font text-2xl md:text-3xl">Bread Factory</span>,
                   we believe great taste begins with pure ingredients.
                 </p>
 
@@ -148,7 +151,7 @@ const Value = () => {
                 </p>
 
                 <div className="text-center text-gray-700 mt-5 leading-7">
-                  <span className="bread-factory-font">Bread Factory</span>
+                  <span className="bread-factory-font block text-4xl md:text-5xl leading-tight">Bread Factory</span>
                   <p className="brand-tagline text-lg md:text-xl">
                     Where flavours and people meet.
                   </p>
@@ -192,7 +195,7 @@ const Value = () => {
                   Your Idea, Our Creativity, A Cake to Remember!
                 </p>
 
-                <p className="font-blackadder text-3xl text-[#c56517] text-center mt-5">
+                <p className="font-blackadder text-4xl md:text-5xl leading-tight text-[#c56517] text-center mt-5">
                   Bread Factory
                 </p>
 
@@ -258,7 +261,7 @@ const Value = () => {
                   moment memorable.
                 </p>
 
-                <p className="font-blackadder text-3xl text-[#c56517] text-center mt-5">
+                <p className="font-blackadder text-4xl md:text-5xl leading-tight text-[#c56517] text-center mt-5">
                   Bread Factory
                 </p>
 

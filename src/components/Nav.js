@@ -6,10 +6,10 @@ import React, { useEffect, useState } from "react";
 
 const links = [
   { href: "/", label: "Home" },
+  { href: "/catalog", label: "Catalog" },
   { href: "/location", label: "Location" },
   { href: "/contact", label: "Contact Us" },
 ];
-
 const Nav = () => {
   const [scrolled, setScrolled] = useState(false);
   const [hidden, setHidden] = useState(false);
