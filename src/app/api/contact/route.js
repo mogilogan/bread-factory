@@ -1,47 +1,78 @@
-import { NextResponse, NextRequest } from 'next/server'
-const nodemailer = require('nodemailer');
+import { NextResponse } from "next/server";
+import nodemailer from "nodemailer";
+import { validateContactFields } from "@/lib/contactValidation";
 
-// Handles POST requests to /api
+// Handles POST requests to /api/contact
 
 export async function POST(request) {
+    let formData;
+    try {
+        formData = await request.formData();
+    } catch {
+        return NextResponse.json(
+            { message: "Invalid form submission." },
+            { status: 400 }
+        );
+    }
+
+    const { values, errors, isValid } = validateContactFields({
+        name: formData.get("name"),
+        email: formData.get("email"),
+        mobile: formData.get("mobile"),
+        message: formData.get("message"),
+    });
+
+    if (!isValid) {
+        return NextResponse.json(
+            {
+                message: "Please fix the highlighted fields and try again.",
+                errors,
+            },
+            { status: 400 }
+        );
+    }
+
     const username = "thebreadfactorypondy@gmail.com";
     const password = process.env.GMAIL_PASSKEY;
     const myEmail = "thebreadfactorypondy@gmail.com";
 
-    const formData = await request.formData()
-    const name = formData.get('name')
-    const email = formData.get('email')
-    const mobile = formData.get('mobile')
-    const message = formData.get('message')
-
-    const transporter = nodemailer.createTransport({
-        host: "smtp.gmail.com",
-        port: 587,
-        auth: {
-
-            user: username,
-            pass: password
-        }
-    });
+    if (!password) {
+        console.error("GMAIL_PASSKEY environment variable is not configured.");
+        return NextResponse.json(
+            { message: "Email service is temporarily unavailable. Please try again later." },
+            { status: 500 }
+        );
+    }
 
     try {
+        const transporter = nodemailer.createTransport({
+            host: "smtp.gmail.com",
+            port: 587,
+            auth: {
+                user: username,
+                pass: password,
+            },
+        });
 
-        const mail = await transporter.sendMail({
+        await transporter.sendMail({
             from: username,
             to: myEmail,
-            replyTo: email,
-            subject: `Website Query from Customer: ${email}`,
-            text: `Name: ${name}
-Email: ${email}
-Mobile: ${mobile}
-Message: ${message}`,
-        })
+            replyTo: values.email,
+            subject: `Website Query from Customer: ${values.email}`,
+            text: `Name: ${values.name || "(Not provided)"}
+Email: ${values.email}
+Mobile: ${values.mobile}
+Message: ${values.message}`,
+        });
 
-        return NextResponse.json({ message: "Success: email was sent" })
-
+        return NextResponse.json({
+            message: "Message successfully sent! We'll get back to you soon.",
+        });
     } catch (error) {
-        console.log(error)
-       return NextResponse.json({ message: "COULD NOT SEND MESSAGE" }, { status: 500 })
+        console.error("Contact form email error:", error);
+        return NextResponse.json(
+            { message: "Could not send your message right now. Please try again later." },
+            { status: 500 }
+        );
     }
-    
 }
