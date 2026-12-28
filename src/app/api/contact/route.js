@@ -11,16 +11,12 @@ export async function POST(request) {
     const formData = await request.formData()
     const name = formData.get('name')
     const email = formData.get('email')
+    const mobile = formData.get('mobile')
     const message = formData.get('message')
 
     const transporter = nodemailer.createTransport({
         host: "smtp.gmail.com",
         port: 587,
-        tls: {
-            ciphers: "SSLv3",
-            rejectUnauthorized: false,
-        },
-
         auth: {
 
             user: username,
@@ -35,18 +31,17 @@ export async function POST(request) {
             to: myEmail,
             replyTo: email,
             subject: `Website Query from Customer: ${email}`,
-            html: `
-            <p>Name: ${name} </p>
-            <p>Email: ${email} </p>
-            <p>Message: ${message} </p>
-            `,
+            text: `Name: ${name}
+Email: ${email}
+Mobile: ${mobile}
+Message: ${message}`,
         })
 
         return NextResponse.json({ message: "Success: email was sent" })
 
     } catch (error) {
         console.log(error)
-       return NextResponse.error({ message: "COULD NOT SEND MESSAGE" })
+       return NextResponse.json({ message: "COULD NOT SEND MESSAGE" }, { status: 500 })
     }
     
 }

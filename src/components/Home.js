@@ -1,5 +1,6 @@
 import Image from "next/image";
 import React from "react";
+import CakeSlider from "./CakeSlider";
 
 const Home = () => {
   return (
@@ -18,9 +19,7 @@ const Home = () => {
         </p>
       </div>
 
-    <div>
-    <Image  src={"/assests/home.jpg"} unoptimized className="w-[75%] h-[75%] mx-auto my-8 rounded-3xl" width={0} height={0} alt="logo" />
-    </div>
+      <CakeSlider />
     </div>
   );
 };
