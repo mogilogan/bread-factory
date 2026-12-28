@@ -22,29 +22,74 @@ const parseKg = (text) =>
       return sum + Number(a) / Number(b);
     }, 0);
 
-// Nearest allowed weight: ¼, then steps of ½
-const snapKg = (v) =>
-  v <= 0.375 ? 0.25 : Math.min(MAX_KG, Math.max(0.5, Math.round(v * 2) / 2));
+// Nearest allowed weight: minimum ½ kg, then steps of ½
+const snapKg = (v) => Math.min(MAX_KG, Math.max(0.5, Math.round(v * 2) / 2));
 
 const rupees = (n) => `₹${n.toLocaleString("en-IN")}`;
 
-const describe = (item) =>
+const pad = (n) => String(n).padStart(2, "0");
+const toInputValue = (d) =>
+  `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+
+// Pickup window: from 24 hours from now until the same date next month
+const pickupWindow = () => {
+  const now = new Date();
+  const min = new Date(now.getTime() + 24 * 60 * 60 * 1000);
+  min.setMinutes(Math.ceil(min.getMinutes() / 15) * 15, 0, 0);
+  const lastDayNextMonth = new Date(now.getFullYear(), now.getMonth() + 2, 0).getDate();
+  const max = new Date(now.getFullYear(), now.getMonth() + 1, Math.min(now.getDate(), lastDayNextMonth), 23, 59);
+  return { min: toInputValue(min), max: toInputValue(max) };
+};
+
+const isValidPickup = (value) => {
+  const { min, max } = pickupWindow();
+  return Boolean(value) && value >= min && value <= max;
+};
+
+// Accepts 10-digit Indian mobiles, with optional +91 / 0 prefix, spaces or dashes
+const cleanPhone = (text) => text.replace(/[\s-]/g, "").replace(/^(\+?91|0)(?=\d{10}$)/, "");
+const isValidPhone = (text) => /^[6-9]\d{9}$/.test(cleanPhone(text));
+
+const formatPickup = (value) =>
+  new Date(value).toLocaleString("en-IN", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
+  });
+
+const describe = (item, i) =>
   [
-    `${item.name}, ${item.weight}`,
-    item.message.trim() && `Message on cake: ${item.message.trim()}`,
-    item.price ? `Price: ${rupees(item.price)}` : "Please share the price.",
+    `*${i + 1}. ${item.name}*`,
+    `• Weight: ${item.weight}`,
+    item.shape?.trim() && `• Shape/size: ${item.shape.trim()}`,
+    item.message.trim() && `• Message on cake: ${item.message.trim()}`,
+    item.pickup && `• I will Pickup at: ${formatPickup(item.pickup)}`,
+    item.price
+      ? `• Price: ${rupees(item.rate)}/kg × ${item.weight} = *${rupees(item.price)}*`
+      : "• Price: Please share the price",
   ]
     .filter(Boolean)
     .join("\n");
 
-const whatsappLink = (items) => {
-  const list = items.map((item, i) => `${i + 1}. ${describe(item)}`).join("\n\n");
+const whatsappLink = (items, customer) => {
+  const list = items.map(describe).join("\n\n");
   const allPriced = items.every((item) => item.price);
   const total =
     items.length > 1 && allPriced
-      ? `\n\nTotal: ${rupees(items.reduce((sum, item) => sum + item.price, 0))}`
+      ? `\n\n*Total: ${rupees(items.reduce((sum, item) => sum + item.price, 0))}*`
       : "";
-  const text = `Hi Bread Factory, I would like to order:\n\n${list}${total}`;
+    const phone = customer.phone.trim()
+    ? `\n*Alt. phone:* +91 ${cleanPhone(customer.phone)}`
+    : "";
+  const text =
+    `Hi Bread Factory, I would like to place an order.\n\n` +
+    `──────────────\n${list}${total}\n──────────────\n\n` +
+    `*Name:* ${customer.name.trim()}${phone}\n\n` +
+    `Thank you!`;
   return `https://wa.me/919943490921?text=${encodeURIComponent(text)}`;
 };
 
@@ -80,8 +125,8 @@ const WeightPicker = ({ kg, onChange }) => {
     <div className="mt-5 flex items-center justify-center gap-4">
       <button
         type="button"
-        onClick={() => onChange(kg <= 0.5 ? 0.25 : kg - 0.5)}
-        disabled={kg <= 0.25}
+        onClick={() => onChange(kg - 0.5)}
+        disabled={kg <= 0.5}
         aria-label="Decrease weight"
         className="h-11 w-11 cursor-pointer rounded-full border border-[#c56517] bg-white text-2xl font-semibold text-[#a8520f] disabled:cursor-not-allowed disabled:opacity-40"
       >
@@ -101,7 +146,7 @@ const WeightPicker = ({ kg, onChange }) => {
       </label>
       <button
         type="button"
-        onClick={() => onChange(kg < 0.5 ? 0.5 : kg + 0.5)}
+        onClick={() => onChange(kg + 0.5)}
         disabled={kg >= MAX_KG}
         aria-label="Increase weight"
         className="h-11 w-11 cursor-pointer rounded-full bg-[#a8520f] text-2xl font-semibold text-white disabled:cursor-not-allowed disabled:opacity-40"
@@ -112,22 +157,126 @@ const WeightPicker = ({ kg, onChange }) => {
   );
 };
 
-const CakeCard = ({ cake, onAdd }) => {
+const SHAPES = ["Round", "Square", "Heart", "Rectangle"];
+
+const ShapeInput = ({ value, onChange, className = "" }) => (
+  <>
+    <input
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      list="cake-shapes"
+      maxLength={40}
+      aria-label="Cake shape or size"
+      placeholder="Cake shape / size (optional)"
+      className={`w-full rounded-xl border bg-white px-3 py-2 text-[#4a2414] ${className}`}
+    />
+    <datalist id="cake-shapes">
+      {SHAPES.map((shape) => (
+        <option key={shape} value={shape} />
+      ))}
+    </datalist>
+  </>
+);
+
+const SLOT_START = 9; // first pickup slot: 9:00 AM
+const SLOT_END = 21; // last pickup slot: 9:00 PM
+
+const SLOTS = [];
+for (let h = SLOT_START; h <= SLOT_END; h++) {
+  for (const m of [0, 30]) {
+    if (h === SLOT_END && m) continue;
+    SLOTS.push(`${pad(h)}:${pad(m)}`);
+  }
+}
+
+const slotLabel = (t) => {
+  const [h, m] = t.split(":").map(Number);
+  return `${h % 12 || 12}:${pad(m)} ${h < 12 ? "AM" : "PM"}`;
+};
+const PickupInput = ({ value, onChange, className = "" }) => {
+  const { min, max } = pickupWindow();
+  const [minDate, minTime] = min.split("T");
+  const maxDate = max.split("T")[0];
+  const [date, setDate] = useState(value ? value.split("T")[0] : "");
+  const [time, setTime] = useState(value ? value.split("T")[1] : "");
+  const outOfRange = Boolean(value) && (value < min || value > max);
+
+  const update = (d, t) => {
+    setDate(d);
+    setTime(t);
+    onChange(d && t ? `${d}T${t}` : "");
+  };
+
+  const onDateChange = (d) => {
+    // drop the chosen time if it is too early for the first allowed day
+    update(d, d === minDate && time < minTime ? "" : time);
+  };
+
+  return (
+    <div>
+      <div className="flex gap-2">
+        <input
+          type="date"
+          value={date}
+          min={minDate}
+          max={maxDate}
+          onChange={(e) => onDateChange(e.target.value)}
+          aria-label="Pickup date"
+          className={`min-w-0 flex-1 rounded-xl border bg-white px-3 py-2 text-[#4a2414] ${className}`}
+        />
+        <select
+          value={time}
+          disabled={!date}
+          onChange={(e) => update(date, e.target.value)}
+          aria-label="Pickup time"
+          className={`w-32 rounded-xl border bg-white px-2 py-2 text-[#4a2414] disabled:opacity-50 ${className}`}
+        >
+          <option value="">Time</option>
+          {SLOTS.map((slot) => (
+            <option key={slot} value={slot} disabled={date === minDate && slot < minTime}>
+              {slotLabel(slot)}
+            </option>
+          ))}
+        </select>
+      </div>
+      {outOfRange && (
+        <p className="mt-1 text-xs text-red-700">
+          Please pick between {formatPickup(min)} and {formatPickup(max)}.
+        </p>
+      )}
+    </div>
+  );
+};
+
+const CakeCard = ({ cake, onAdd, defaultPickup }) => {
   const [open, setOpen] = useState(false);
   const [kg, setKg] = useState(1);
   const [message, setMessage] = useState("");
+  const [pickup, setPickup] = useState("");
+  const [shape, setShape] = useState("");
 
   const item = {
     name: cake.name,
     weight: kgLabel(kg),
+    rate: cake.price,
     price: Math.round(cake.price * kg),
     message: message.trim(),
+    shape: shape.trim(),
+    pickup,
+  };
+
+  const openModal = () => {
+    // Reuse the pickup time from the last cart item while it is still valid
+    setPickup(isValidPickup(defaultPickup) ? defaultPickup : "");
+    setOpen(true);
   };
 
   const close = () => {
     setOpen(false);
     setKg(1);
     setMessage("");
+    setShape("");
+    setPickup("");
   };
 
   return (
@@ -152,7 +301,7 @@ const CakeCard = ({ cake, onAdd }) => {
             </p>
             <button
               type="button"
-              onClick={() => setOpen(true)}
+              onClick={openModal}
               className="cursor-pointer rounded-full bg-[#a8520f] px-7 py-2.5 font-semibold text-white hover:bg-[#8a4310]"
             >
               Order
@@ -175,10 +324,15 @@ const CakeCard = ({ cake, onAdd }) => {
 
             <h2 className="font-pacifico text-2xl leading-9 text-[#4a2414]">{cake.name}</h2>
             <p className="mt-1 font-semibold text-[#a8520f]">
-              {item.price ? rupees(item.price) : "Price on request"}
+              {item.price
+                ? `${rupees(item.rate)}/kg × ${item.weight} = ${rupees(item.price)}`
+                : "Price on request"}
             </p>
-
             <WeightPicker kg={kg} onChange={setKg} />
+
+            <div className="mt-5">
+              <ShapeInput value={shape} onChange={setShape} className="border-[#f5dfba] px-4 py-3" />
+            </div>
 
             <input
               value={message}
@@ -186,14 +340,25 @@ const CakeCard = ({ cake, onAdd }) => {
               maxLength={40}
               aria-label="Message on cake"
               placeholder="Message on cake (optional)"
-              className="mt-5 w-full rounded-xl border border-[#f5dfba] bg-white px-4 py-3 text-[#4a2414]"
+              className="mt-3 w-full rounded-xl border border-[#f5dfba] bg-white px-4 py-3 text-[#4a2414]"
             />
+
+            <label className="mt-5 block text-left text-sm font-semibold text-[#4a2414]">
+              Pickup date &amp; time
+              <div className="mt-1 font-normal">
+                <PickupInput value={pickup} onChange={setPickup} className="border-[#f5dfba]" />
+              </div>
+              <span className="mt-1 block text-xs font-normal text-[#7a5a3a]">
+                Available from 24 hours from now, up to one month ahead.
+              </span>
+            </label>
 
             <div className="mt-5 flex justify-end">
               <button
                 type="button"
+                disabled={!isValidPickup(pickup)}
                 onClick={() => { onAdd(item); close(); }}
-                className="cursor-pointer rounded-full bg-[#a8520f] px-8 py-3 font-semibold text-white hover:bg-[#8a4310]"
+                className="cursor-pointer rounded-full bg-[#a8520f] px-8 py-3 font-semibold text-white hover:bg-[#8a4310] disabled:cursor-not-allowed disabled:opacity-40"
               >
                 Add to cart
               </button>
@@ -207,10 +372,17 @@ const CakeCard = ({ cake, onAdd }) => {
 
 // Lives only until the page is refreshed
 let savedCart = [];
+let savedCustomer = { name: "", phone: "" };
 
 const Catalog = () => {
   const [cart, setCart] = useState(savedCart);
   const [open, setOpen] = useState(false);
+  const [customer, setCustomer] = useState(savedCustomer);
+
+  const saveCustomer = (next) => {
+    savedCustomer = next;
+    setCustomer(next);
+  };
 
   const saveCart = (next) => {
     savedCart = next;
@@ -219,6 +391,10 @@ const Catalog = () => {
 
   const total = cart.reduce((sum, item) => sum + item.price, 0);
   const allPriced = cart.every((item) => item.price);
+  const allPickupsValid = cart.every((item) => isValidPickup(item.pickup));
+  const nameValid = customer.name.trim().length > 0;
+  const phoneValid = !customer.phone.trim() || isValidPhone(customer.phone);
+  const canSend = allPickupsValid && nameValid && phoneValid;
 
   return (
     <main className="mx-auto max-w-6xl px-4 py-10">
@@ -226,7 +402,12 @@ const Catalog = () => {
 
       <div className="mt-10 grid gap-7 sm:grid-cols-2 lg:grid-cols-3">
         {flavours.map((cake) => (
-          <CakeCard key={cake.name} cake={cake} onAdd={(item) => saveCart([...cart, item])} />
+          <CakeCard
+            key={cake.name}
+            cake={cake}
+            defaultPickup={cart[cart.length - 1]?.pickup}
+            onAdd={(item) => saveCart([...cart, item])}
+          />
         ))}
       </div>
 
@@ -256,6 +437,19 @@ const Catalog = () => {
                   <p className="font-semibold">{item.name} · {item.weight}</p>
 
                   <label className="mt-2 block text-sm">
+                    Cake shape / size
+                    <div className="mt-1">
+                      <ShapeInput
+                        value={item.shape || ""}
+                        onChange={(value) =>
+                          saveCart(cart.map((c, n) => (n === i ? { ...c, shape: value } : c)))
+                        }
+                        className="border-[#c56517]"
+                      />
+                    </div>
+                  </label>
+
+                  <label className="mt-2 block text-sm">
                     Message on cake
                     <input
                       value={item.message}
@@ -268,8 +462,25 @@ const Catalog = () => {
                     />
                   </label>
 
+                  <label className="mt-2 block text-sm">
+                    Pickup date &amp; time
+                    <div className="mt-1">
+                      <PickupInput
+                        value={item.pickup}
+                        onChange={(value) =>
+                          saveCart(cart.map((c, n) => (n === i ? { ...c, pickup: value } : c)))
+                        }
+                        className="border-[#c56517]"
+                      />
+                    </div>
+                  </label>
+
                   <div className="mt-2 flex justify-between text-sm">
-                    <span>{item.price ? rupees(item.price) : "Price on request"}</span>
+                    <span>
+                      {item.price
+                        ? `${rupees(item.rate)}/kg × ${item.weight} = ${rupees(item.price)}`
+                        : "Price on request"}
+                    </span>
                     <button type="button" onClick={() => saveCart(cart.filter((_, n) => n !== i))} className="cursor-pointer text-red-700 underline">
                       Remove
                     </button>
@@ -280,18 +491,61 @@ const Catalog = () => {
 
             {cart.length > 0 ? (
               <>
+                <div className="mt-4 space-y-2 text-sm text-[#4a2414]">
+                  <label className="block">
+                    Your name *
+                    <input
+                      value={customer.name}
+                      onChange={(e) => saveCustomer({ ...customer, name: e.target.value })}
+                      maxLength={40}
+                      autoComplete="name"
+                      placeholder="Full name"
+                      className="mt-1 w-full rounded-xl border border-[#c56517] bg-[#fffaf0] px-3 py-2"
+                    />
+                  </label>
+                  <label className="block">
+                    Alternate phone number (optional)
+                    <input
+                      type="tel"
+                      value={customer.phone}
+                      onChange={(e) => saveCustomer({ ...customer, phone: e.target.value })}
+                      maxLength={16}
+                      autoComplete="tel"
+                      placeholder="10-digit mobile number"
+                      className="mt-1 w-full rounded-xl border border-[#c56517] bg-[#fffaf0] px-3 py-2"
+                    />
+                    {!phoneValid && (
+                      <span className="mt-1 block text-xs text-red-700">Enter a valid 10-digit mobile number.</span>
+                    )}
+                  </label>
+                </div>
                 <p className="my-4 flex justify-between font-semibold text-[#4a2414]">
                   <span>Total</span>
                   <span>{allPriced ? rupees(total) : "To be confirmed"}</span>
                 </p>
-                <a
-                  href={whatsappLink(cart)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="rounded-full bg-[#a8520f] py-3 text-center font-semibold text-white"
-                >
-                  Send order on WhatsApp
-                </a>
+                {canSend ? (
+                  <a
+                    href={whatsappLink(cart, customer)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="rounded-full bg-[#a8520f] py-3 text-center font-semibold text-white"
+                  >
+                    Send order on WhatsApp
+                  </a>
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      disabled
+                      className="cursor-not-allowed rounded-full bg-[#a8520f] py-3 text-center font-semibold text-white opacity-40"
+                    >
+                      Send order on WhatsApp
+                    </button>
+                    <p className="mt-2 text-center text-xs text-red-700">
+                      Enter your name and a valid pickup date &amp; time for every item to continue.
+                    </p>
+                  </>
+                )}
                 <button type="button" onClick={() => { saveCart([]); setOpen(false); }} className="mt-3 cursor-pointer text-sm text-gray-600 underline">
                   Clear cart
                 </button>
