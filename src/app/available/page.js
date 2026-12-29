@@ -1,4 +1,3 @@
-
 import AutoRefresh from "./AutoRefresh";
 import AvailableTabs from "./AvailableTabs";
 
@@ -61,25 +60,15 @@ async function getItems() {
 }
 
 export default async function AvailablePage() {
+  // Keep the sheet's own row order; AvailableTabs splits/filters this itself.
   const items = await getItems();
-
-  const availableItems = items.filter(
-    (item) => item.available === "yes"
-  );
-
-  const otherProducts = items.filter(
-    (item) => item.available === "no"
-  );
 
   return (
     <main className="mx-auto min-h-[60vh] w-[92%] max-w-5xl py-10">
 
       <AutoRefresh seconds={15} />
 
-      <AvailableTabs
-        availableItems={availableItems}
-        otherProducts={otherProducts}
-      />
+      <AvailableTabs items={items} />
 
     </main>
   );
