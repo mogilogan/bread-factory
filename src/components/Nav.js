@@ -6,8 +6,8 @@ import React, { useEffect, useState } from "react";
 
 const links = [
   { href: "/", label: "Home" },
-  { href: "/available", label: "Available" },
-  { href: "/catalog", label: "Catalog" },
+  { href: "/available", label: "Our Products" },
+  { href: "/catalog", label: "Cake Catalog" },
   { href: "/location", label: "Location" },
   { href: "/contact", label: "Contact Us" },
 ];
