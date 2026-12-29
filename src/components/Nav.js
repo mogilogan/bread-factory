@@ -13,21 +13,12 @@ const links = [
 ];
 const Nav = () => {
   const [scrolled, setScrolled] = useState(false);
-  const [hidden, setHidden] = useState(false);
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
   const isHome = pathname === "/";
 
   useEffect(() => {
-    let lastY = window.scrollY;
-
-    const handleScroll = () => {
-      const y = window.scrollY;
-      setScrolled(y > 100);
-      setHidden(y > lastY && y > 100);
-      lastY = y;
-    };
-
+    const handleScroll = () => setScrolled(window.scrollY > 100);
     handleScroll();
     window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
@@ -38,12 +29,12 @@ const Nav = () => {
       id="mynav"
       className={`sticky top-0 z-10 border-b-[3px] border-[#c56517] bg-[#fff5e4] transition-all duration-300 focus-within:translate-y-0 ${
         scrolled ? "shadow-[0_6px_20px_rgba(197,101,23,0.2)]" : ""
-      } ${hidden && !open ? "-translate-y-full" : "translate-y-0"}`}
+      }`}
     >
       <nav className="flex h-20 w-full items-center justify-between px-4 lg:px-6">
         <Link href="/" onClick={() => setOpen(false)} className="flex items-center gap-2">
           <Image src="/assests/logo.png" alt="Bread Factory logo" width={56} height={56} />
-          {!isHome && (
+          {(!isHome || scrolled) && (
             <span className="whitespace-nowrap font-blackadder text-3xl text-[#c56517] sm:text-4xl">
               Bread Factory
             </span>

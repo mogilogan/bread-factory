@@ -13,7 +13,6 @@ const parseKg = (text) =>
   text
     .replace(/kg/i, "")
     .replace("½", " 1/2")
-    .replace("¼", " 1/4")
     .trim()
     .replace(/^(\d+)([13]\/[24])$/, "$1 $2")
     .split(/\s+/)
@@ -26,6 +25,17 @@ const parseKg = (text) =>
 const snapKg = (v) => Math.min(MAX_KG, Math.max(0.5, Math.round(v * 2) / 2));
 
 const rupees = (n) => `₹${n.toLocaleString("en-IN")}`;
+
+// Price for any weight, from the cake's ½ kg and 1 kg menu prices.
+// Up to 1 kg, the price is interpolated between the ½ kg and 1 kg menu prices, so it
+// matches the menu exactly at both points. Beyond 1 kg, it's simply fullPrice x kg.
+// If there is no ½ kg price on the menu, fullPrice is used as a flat per-kg rate throughout.
+const priceFor = (cake, kg) => {
+  if (!cake.fullPrice) return 0;
+  if (cake.halfPrice == null) return Math.round(cake.fullPrice * kg);
+  if (kg <= 1) return Math.round(cake.halfPrice + (kg - 0.5) * 2 * (cake.fullPrice - cake.halfPrice));
+  return Math.round(cake.fullPrice * kg);
+};
 
 const pad = (n) => String(n).padStart(2, "0");
 const toInputValue = (d) =>
@@ -50,6 +60,10 @@ const isValidPickup = (value) => {
 const cleanPhone = (text) => text.replace(/[\s-]/g, "").replace(/^(\+?91|0)(?=\d{10}$)/, "");
 const isValidPhone = (text) => /^[6-9]\d{9}$/.test(cleanPhone(text));
 
+// Shown if an order needs a human follow-up; tapping it opens the phone dialer.
+const SHOP_PHONE = "+919943490921";
+const SHOP_PHONE_DISPLAY = "+91 99434 90921";
+
 const formatPickup = (value) =>
   new Date(value).toLocaleString("en-IN", {
     weekday: "short",
@@ -68,9 +82,7 @@ const describe = (item, i) =>
     item.shape?.trim() && `• Shape/size: ${item.shape.trim()}`,
     item.message.trim() && `• Message on cake: ${item.message.trim()}`,
     item.pickup && `• I will Pickup at: ${formatPickup(item.pickup)}`,
-    item.price
-      ? `• Price: ${rupees(item.rate)}/kg × ${item.weight} = *${rupees(item.price)}*`
-      : "• Price: Please share the price",
+    item.price ? `• Price: *${rupees(item.price)}*` : "• Price: Please share the price",
   ]
     .filter(Boolean)
     .join("\n");
@@ -159,24 +171,64 @@ const WeightPicker = ({ kg, onChange }) => {
 
 const SHAPES = ["Round", "Square", "Heart", "Rectangle"];
 
-const ShapeInput = ({ value, onChange, className = "" }) => (
-  <>
-    <input
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-      list="cake-shapes"
-      maxLength={40}
-      aria-label="Cake shape or size"
-      placeholder="Cake shape / size (optional)"
-      className={`w-full rounded-xl border bg-white px-3 py-2 text-[#4a2414] ${className}`}
-    />
-    <datalist id="cake-shapes">
-      {SHAPES.map((shape) => (
-        <option key={shape} value={shape} />
-      ))}
-    </datalist>
-  </>
-);
+// Text box + an on-page dropdown panel (not the browser's native datalist,
+// which on mobile shows as autocomplete chips above the keyboard instead of
+// a real dropdown). Typing filters the list; picking an option fills the box;
+// the person can still type anything else of their own.
+const ShapeInput = ({ value, onChange, className = "" }) => {
+  const [open, setOpen] = useState(false);
+  const closeTimer = React.useRef(null);
+
+  const matches = SHAPES.filter((shape) => shape.toLowerCase().includes(value.trim().toLowerCase()));
+
+  const scheduleClose = () => {
+    clearTimeout(closeTimer.current);
+    closeTimer.current = setTimeout(() => setOpen(false), 120);
+  };
+
+  const pick = (shape) => {
+    clearTimeout(closeTimer.current);
+    onChange(shape);
+    setOpen(false);
+  };
+
+  return (
+    <div className="relative">
+      <input
+        value={value}
+        onChange={(e) => {
+          onChange(e.target.value);
+          setOpen(true);
+        }}
+        onFocus={() => setOpen(true)}
+        onBlur={scheduleClose}
+        maxLength={40}
+        aria-label="Cake shape or size"
+        placeholder="Cake shape / size (optional)"
+        autoComplete="off"
+        className={`w-full rounded-xl border bg-white px-3 py-2 text-[#4a2414] ${className}`}
+      />
+      {open && matches.length > 0 && (
+        <ul
+          onMouseDown={(e) => e.preventDefault()}
+          className="absolute z-10 mt-1 w-full overflow-hidden rounded-xl border border-[#f5dfba] bg-white text-left shadow-lg"
+        >
+          {matches.map((shape) => (
+            <li key={shape}>
+              <button
+                type="button"
+                onClick={() => pick(shape)}
+                className="w-full cursor-pointer px-4 py-2 text-[#4a2414] hover:bg-[#fff5e4]"
+              >
+                {shape}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+};
 
 const SLOT_START = 9; // first pickup slot: 9:00 AM
 const SLOT_END = 21; // last pickup slot: 9:00 PM
@@ -258,8 +310,7 @@ const CakeCard = ({ cake, onAdd, defaultPickup }) => {
   const item = {
     name: cake.name,
     weight: kgLabel(kg),
-    rate: cake.price,
-    price: Math.round(cake.price * kg),
+    price: priceFor(cake, kg),
     message: message.trim(),
     shape: shape.trim(),
     pickup,
@@ -297,7 +348,9 @@ const CakeCard = ({ cake, onAdd, defaultPickup }) => {
           <h2 className="text-center font-pacifico text-2xl leading-9 text-[#4a2414]">{cake.name}</h2>
           <div className="mt-4 flex items-center justify-between gap-3">
             <p className="font-semibold text-[#a8520f]">
-              {cake.price ? `${rupees(cake.price)} / kg` : "Price on request"}
+              {cake.fullPrice
+                ? `${rupees(cake.halfPrice ?? cake.fullPrice / 2)} / ½ kg · ${rupees(cake.fullPrice)} / kg`
+                : "Price on request"}
             </p>
             <button
               type="button"
@@ -324,9 +377,7 @@ const CakeCard = ({ cake, onAdd, defaultPickup }) => {
 
             <h2 className="font-pacifico text-2xl leading-9 text-[#4a2414]">{cake.name}</h2>
             <p className="mt-1 font-semibold text-[#a8520f]">
-              {item.price
-                ? `${rupees(item.rate)}/kg × ${item.weight} = ${rupees(item.price)}`
-                : "Price on request"}
+              {item.price ? `${item.weight}: ${rupees(item.price)}` : "Price on request"}
             </p>
             <WeightPicker kg={kg} onChange={setKg} />
 
@@ -477,9 +528,7 @@ const Catalog = () => {
 
                   <div className="mt-2 flex justify-between text-sm">
                     <span>
-                      {item.price
-                        ? `${rupees(item.rate)}/kg × ${item.weight} = ${rupees(item.price)}`
-                        : "Price on request"}
+                      {item.price ? `${item.weight}: ${rupees(item.price)}` : "Price on request"}
                     </span>
                     <button type="button" onClick={() => saveCart(cart.filter((_, n) => n !== i))} className="cursor-pointer text-red-700 underline">
                       Remove
@@ -491,7 +540,10 @@ const Catalog = () => {
 
             {cart.length > 0 ? (
               <>
-                <div className="mt-4 space-y-2 text-sm text-[#4a2414]">
+                <p className="mt-4 text-center text-sm font-semibold text-[#a8520f]">
+                  Pickup only — home delivery is not available.
+                </p>
+                <div className="mt-2 space-y-2 text-sm text-[#4a2414]">
                   <label className="block">
                     Your name *
                     <input
@@ -546,6 +598,13 @@ const Catalog = () => {
                     </p>
                   </>
                 )}
+                <p className="mt-3 text-center text-base text-[#7a5a3a]">
+                  Didn't get a confirmation within an hour? Kindly{" "}
+                  <a href={`tel:${SHOP_PHONE}`} className="font-semibold text-[#a8520f] underline">
+                    contact us at {SHOP_PHONE_DISPLAY}
+                  </a>
+                  .
+                </p>
                 <button type="button" onClick={() => { saveCart([]); setOpen(false); }} className="mt-3 cursor-pointer text-sm text-gray-600 underline">
                   Clear cart
                 </button>
