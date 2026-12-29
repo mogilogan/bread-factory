@@ -18,7 +18,19 @@ const Nav = () => {
   const isHome = pathname === "/";
 
   useEffect(() => {
-    const handleScroll = () => setScrolled(window.scrollY > 100);
+    // rAF-throttled: without this, a scroll fires setScrolled on every pixel,
+    // which was retriggering the header's shadow transition repeatedly during
+    // fast or "rubber-band" scrolling — that repaint churn is what let page
+    // content behind the header flash through it for a frame.
+    let ticking = false;
+    const handleScroll = () => {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(() => {
+        setScrolled(window.scrollY > 100);
+        ticking = false;
+      });
+    };
     handleScroll();
     window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
@@ -27,7 +39,16 @@ const Nav = () => {
   return (
     <header
       id="mynav"
-      className={`sticky top-0 z-10 border-b-[3px] border-[#c56517] bg-[#fff5e4] transition-all duration-300 focus-within:translate-y-0 ${
+      // isolate: gives the header its own stacking context, so nothing on the
+      // page below it — however it's positioned or transformed — can ever
+      // render above it, regardless of z-index games elsewhere.
+      // z-50 (was z-10): matches/exceeds the highest z-index used elsewhere
+      // on the site (modals, the floating cart button), so the header always
+      // wins any overlap.
+      // transition-shadow (was transition-all): only the shadow animates now,
+      // so the background/border never participate in a transition that
+      // could visibly lag during scroll.
+      className={`sticky top-0 z-50 isolate border-b-[3px] border-[#c56517] bg-[#fff5e4] transition-shadow duration-200 focus-within:translate-y-0 ${
         scrolled ? "shadow-[0_6px_20px_rgba(197,101,23,0.2)]" : ""
       }`}
     >
@@ -73,7 +94,7 @@ const Nav = () => {
       </nav>
 
       {open && (
-        <ul className="absolute left-0 top-full w-full border-b-[3px] border-[#c56517] bg-[#fff5e4] px-4 py-3 shadow-lg md:hidden">
+        <ul className="absolute left-0 top-full z-50 w-full border-b-[3px] border-[#c56517] bg-[#fff5e4] px-4 py-3 shadow-lg md:hidden">
           {links.map(({ href, label }) => (
             <li key={href}>
               <Link

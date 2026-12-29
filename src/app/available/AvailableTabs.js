@@ -1,38 +1,78 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 const TABS = [
   { key: "available", label: "Available Today" },
   { key: "products", label: "Our Products" },
 ];
 
-// Guess a bite-sized emoji for each item from its name, purely cosmetic.
-const CATEGORY_ICONS = [
-  [/puff/i, "🥟"],
-  [/cookie/i, "🍪"],
-  [/rusk/i, "🍞"],
-  [/cake/i, "🍰"],
-  [/bread|loaf/i, "🍞"],
-  [/pastry/i, "🧁"],
-  [/chocolate|choco/i, "🍫"],
-  [/plum/i, "🫐"],
+// Used two ways: (1) to guess a bite-sized emoji for an item, purely
+// cosmetic, and (2) as a fallback category for any sheet row whose own
+// "category" cell is left blank. Checked in order, first match wins.
+const CATEGORIES = [
+  { label: "Puffs", icon: "🥟", match: /puff/i },
+  { label: "Cookies", icon: "🍪", match: /cookie/i },
+  { label: "Rusks", icon: "🍞", match: /rusk/i },
+  { label: "Cakes", icon: "🍰", match: /cake/i },
+  { label: "Breads", icon: "🍞", match: /bread|loaf/i },
+  { label: "Pastries", icon: "🧁", match: /pastry/i },
+  { label: "Chocolates", icon: "🍫", match: /chocolate|choco/i },
+  { label: "Plum Cakes", icon: "🫐", match: /plum/i },
 ];
+const OTHER_CATEGORY = { label: "Others", icon: "🥐" };
 
 const iconFor = (name) => {
-  const match = CATEGORY_ICONS.find(([re]) => re.test(name));
-  return match ? match[1] : "🥐";
+  const match = CATEGORIES.find(({ match }) => match.test(name));
+  return match ? match.icon : OTHER_CATEGORY.icon;
 };
+
+// The sheet's own "category" cell wins when a row has one; otherwise the
+// name is matched against CATEGORIES, falling back to "Others".
+const categoryOf = (item) => {
+  const fromSheet = (item.category || "").trim();
+  if (fromSheet) return fromSheet;
+  const match = CATEGORIES.find(({ match }) => match.test(item.name));
+  return match ? match.label : OTHER_CATEGORY.label;
+};
+
+const iconForCategory = (label) => CATEGORIES.find((c) => c.label === label)?.icon || OTHER_CATEGORY.icon;
 
 export default function AvailableTabs({ items }) {
   const [activeTab, setActiveTab] = useState("available");
+  const [activeCategory, setActiveCategory] = useState("All");
   const isAvailableTab = activeTab === "available";
 
   // Keep the sheet's own row order throughout; only filter, never re-sort.
-  const tagged = items.map((item) => ({ ...item, inStock: item.available === "yes" }));
+  const tagged = items.map((item) => ({
+    ...item,
+    inStock: item.available === "yes",
+    categoryLabel: categoryOf(item),
+  }));
   const availableCount = tagged.filter((item) => item.inStock).length;
 
-  const visible = isAvailableTab ? tagged.filter((item) => item.inStock) : tagged;
+  // Items for the active Available/Products tab, before the category filter.
+  const inTab = isAvailableTab ? tagged.filter((item) => item.inStock) : tagged;
+
+  // Category chips + counts are based on the active tab's items, so a count
+  // next to "Cakes" always matches what you'd actually see if you tapped it.
+  const categoryCounts = inTab.reduce((counts, item) => {
+    counts[item.categoryLabel] = (counts[item.categoryLabel] || 0) + 1;
+    return counts;
+  }, {});
+  const categoryLabels = Object.keys(categoryCounts).sort();
+
+  // If switching tabs makes the currently-selected category disappear
+  // (e.g. nothing in "Available Today" falls under "Pastries" right now),
+  // fall back to "All" instead of silently showing an empty grid.
+  useEffect(() => {
+    if (activeCategory !== "All" && !categoryLabels.includes(activeCategory)) {
+      setActiveCategory("All");
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeTab]);
+
+  const visible = activeCategory === "All" ? inTab : inTab.filter((item) => item.categoryLabel === activeCategory);
 
   return (
     <div className="w-full">
@@ -52,7 +92,7 @@ export default function AvailableTabs({ items }) {
       </div>
 
       {/* TAB NAVIGATION */}
-      <div className="mb-10 flex justify-center">
+      <div className="mb-6 flex justify-center">
         <div className="relative inline-flex rounded-full bg-[#f4e3c8] p-1 shadow-inner">
           <span
             className={`absolute inset-y-1 w-[calc(50%-4px)] rounded-full bg-[#a8520f] shadow-md transition-transform duration-300 ease-out ${
@@ -85,22 +125,72 @@ export default function AvailableTabs({ items }) {
         </div>
       </div>
 
+      {/* CATEGORY FILTER CHIPS — a single scrollable row, never wraps, with
+          soft fade edges hinting that it scrolls. */}
+      <div className="relative mb-10">
+        <div
+          className="chip-scroll -mx-4 flex gap-2.5 overflow-x-auto px-4 pb-1"
+          style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
+        >
+          <button
+            onClick={() => setActiveCategory("All")}
+            className={`shrink-0 whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold transition-all duration-200 ${
+              activeCategory === "All"
+                ? "bg-[#a8520f] text-white shadow-[0_4px_12px_rgba(168,82,15,0.35)]"
+                : "bg-[#f4e9d8] text-[#6b5236] hover:bg-[#ecddc0]"
+            }`}
+          >
+            All <span className="opacity-70">· {inTab.length}</span>
+          </button>
+          {categoryLabels.map((label) => (
+            <button
+              key={label}
+              onClick={() => setActiveCategory(label)}
+              className={`shrink-0 whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold transition-all duration-200 ${
+                activeCategory === label
+                  ? "bg-[#a8520f] text-white shadow-[0_4px_12px_rgba(168,82,15,0.35)]"
+                  : "bg-[#f4e9d8] text-[#6b5236] hover:bg-[#ecddc0]"
+              }`}
+            >
+              <span className="mr-1">{iconForCategory(label)}</span>
+              {label} <span className="opacity-70">· {categoryCounts[label]}</span>
+            </button>
+          ))}
+        </div>
+        {/* Fade hints on both edges so a scrollable row doesn't look like a
+            dead end; pointer-events-none so they never block taps/scroll. */}
+        <span className="pointer-events-none absolute inset-y-0 left-0 w-6 bg-gradient-to-r from-[#fff5e4] to-transparent" />
+        <span className="pointer-events-none absolute inset-y-0 right-0 w-6 bg-gradient-to-l from-[#fff5e4] to-transparent" />
+      </div>
+      {/* Hides the scrollbar on the chip row in WebKit browsers (Chrome,
+          Safari, Edge); the scrollbarWidth/msOverflowStyle inline style above
+          covers Firefox and old Edge. */}
+      <style>{`.chip-scroll::-webkit-scrollbar { display: none; }`}</style>
+
       {/* PRODUCT GRID */}
       {visible.length === 0 ? (
         <div className="mx-auto max-w-md rounded-3xl border-2 border-dashed border-[#e3c192] bg-[#fff5e4] px-6 py-14 text-center">
           <p className="text-5xl">🥐</p>
           <p className="mt-4 text-lg font-semibold text-[#3b1f12]">
-            {isAvailableTab ? "Nothing is on the shelf today" : "No products found"}
+            {activeCategory !== "All"
+              ? `No ${activeCategory.toLowerCase()} right now`
+              : isAvailableTab
+                ? "Nothing is on the shelf today"
+                : "No products found"}
           </p>
           <p className="mt-1 text-sm text-[#8a6a45]">
-            {isAvailableTab ? "Check the Our Products tab, or call the shop." : "Please check back later."}
+            {activeCategory !== "All"
+              ? "Try another category, or tap All to see everything."
+              : isAvailableTab
+                ? "Check the Our Products tab, or call the shop."
+                : "Please check back later."}
           </p>
         </div>
       ) : (
         <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {visible.map((item, i) => (
             <li
-              key={`${activeTab}-${i}`}
+              key={`${activeTab}-${activeCategory}-${i}`}
               className="group relative flex items-center justify-between gap-3 overflow-hidden rounded-2xl bg-white px-4 py-3.5 shadow-[0_2px_10px_rgba(168,82,15,0.1)] ring-1 ring-[#f0d4a8] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_14px_28px_rgba(168,82,15,0.18)] hover:ring-[#c56517]"
             >
               <span className="pointer-events-none absolute -right-6 -top-6 h-16 w-16 rounded-full bg-gradient-to-br from-[#fdeacb] to-transparent opacity-80 transition-transform duration-300 group-hover:scale-125" />
