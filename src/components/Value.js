@@ -3,6 +3,7 @@
 import Image from "next/image";
 import React, { useState } from "react";
 import { Lora } from "next/font/google";
+import BrandLockup from "./BrandLockup";
 
 const popupFont = Lora({ subsets: ["latin"] });
 
@@ -150,12 +151,7 @@ const Value = () => {
                   Just Pure Baking Goodness.
                 </p>
 
-                <div className="text-center text-gray-700 mt-5 leading-7">
-                  <span className="bread-factory-font block text-4xl md:text-5xl leading-tight">Bread Factory</span>
-                  <p className="brand-tagline text-lg md:text-xl">
-                    Where flavours and people meet.
-                  </p>
-                </div>
+                <BrandLockup as="div" showLogo className="mx-auto mt-6 w-full max-w-[300px] md:max-w-[340px]" />
 
                 <p className="text-center font-semibold text-[#c56517] mt-3">
                   Freshness You Can Trust, Taste You’ll Love!
@@ -195,13 +191,7 @@ const Value = () => {
                   Your Idea, Our Creativity, A Cake to Remember!
                 </p>
 
-                <p className="font-blackadder text-4xl md:text-5xl leading-tight text-[#c56517] text-center mt-5">
-                  Bread Factory
-                </p>
-
-                <p className="brand-tagline text-lg md:text-xl text-center">
-                  Where flavours and people meet.
-                </p>
+                <BrandLockup as="div" showLogo className="mx-auto mt-6 w-full max-w-[300px] md:max-w-[340px]" />
               </div>
             )}
 
@@ -261,13 +251,7 @@ const Value = () => {
                   moment memorable.
                 </p>
 
-                <p className="font-blackadder text-4xl md:text-5xl leading-tight text-[#c56517] text-center mt-5">
-                  Bread Factory
-                </p>
-
-                <p className="brand-tagline text-lg md:text-xl text-center">
-                  Where flavours and people meet.
-                </p>
+                <BrandLockup as="div" showLogo className="mx-auto mt-6 w-full max-w-[300px] md:max-w-[340px]" />
               </div>
             )}
           </div>
