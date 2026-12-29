@@ -207,7 +207,7 @@ const Value = () => {
                 </p>
 
                 <p className="text-gray-700 leading-7 text-center mb-5">
-                  At Bread Factory, we bring you an irresistible collection
+                  At <span className="bread-factory-font text-2xl md:text-3xl">Bread Factory</span>, we bring you an irresistible collection
                   of cakes crafted to delight every taste bud. From timeless
                   classics to rich, indulgent creations, our wide range of
                   flavours makes every celebration extra special.

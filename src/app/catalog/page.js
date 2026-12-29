@@ -398,7 +398,7 @@ const Catalog = () => {
 
   return (
     <main className="mx-auto max-w-6xl px-4 py-10">
-      <h1 className="text-center font-blackadder text-6xl text-[#c56517]">Our Cakes</h1>
+      <h1 className="text-center font-blackadder text-6xl text-[#c56517]">Our Signature Cake Collection</h1>
 
       <div className="mt-10 grid gap-7 sm:grid-cols-2 lg:grid-cols-3">
         {flavours.map((cake) => (
