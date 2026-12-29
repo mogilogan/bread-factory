@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 const TABS = [
   { key: "available", label: "Available Today" },
@@ -74,6 +74,32 @@ export default function AvailableTabs({ items }) {
 
   const visible = activeCategory === "All" ? inTab : inTab.filter((item) => item.categoryLabel === activeCategory);
 
+  const chipRef = useRef(null);
+  const [canScroll, setCanScroll] = useState({ left: false, right: false });
+
+  const updateArrows = () => {
+    const el = chipRef.current;
+    if (!el) return;
+    setCanScroll({
+      left: el.scrollLeft > 1,
+      right: el.scrollLeft + el.clientWidth < el.scrollWidth - 1,
+    });
+  };
+
+  // Re-check when the tab or sheet data changes, or the window is resized.
+  useEffect(() => {
+    updateArrows();
+    window.addEventListener("resize", updateArrows);
+    return () => window.removeEventListener("resize", updateArrows);
+  }, [activeTab, items]);
+
+  const scrollChips = (direction) => {
+    chipRef.current?.scrollBy({ left: direction * 300, behavior: "smooth" });
+  };
+
+  const arrowClass =
+    "hidden h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#a8520f] text-xl font-bold text-white shadow-md sm:flex disabled:cursor-default disabled:opacity-30";
+
   return (
     <div className="w-full">
       {/* HEADING */}
@@ -125,24 +151,25 @@ export default function AvailableTabs({ items }) {
         </div>
       </div>
 
-      {/* CATEGORY FILTER CHIPS — a single scrollable row, never wraps, with
-          soft fade edges hinting that it scrolls. */}
-      <div className="relative mb-10">
+      {/* CATEGORY FILTER CHIPS: swipe on phones, arrow buttons on bigger screens. */}
+      <div className="mb-10 flex items-center gap-2">
+        <button
+          type="button"
+          onClick={() => scrollChips(-1)}
+          disabled={!canScroll.left}
+          aria-label="Scroll categories left"
+          className={arrowClass}
+        >
+          ‹
+        </button>
+
         <div
-          className="chip-scroll -mx-4 flex gap-2.5 overflow-x-auto px-4 pb-1"
+          ref={chipRef}
+          onScroll={updateArrows}
+          className="chip-scroll flex min-w-0 flex-1 gap-2.5 overflow-x-auto p-1"
           style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
         >
-          <button
-            onClick={() => setActiveCategory("All")}
-            className={`shrink-0 whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold transition-all duration-200 ${
-              activeCategory === "All"
-                ? "bg-[#a8520f] text-white shadow-[0_4px_12px_rgba(168,82,15,0.35)]"
-                : "bg-[#f4e9d8] text-[#6b5236] hover:bg-[#ecddc0]"
-            }`}
-          >
-            All <span className="opacity-70">· {inTab.length}</span>
-          </button>
-          {categoryLabels.map((label) => (
+          {["All", ...categoryLabels].map((label) => (
             <button
               key={label}
               onClick={() => setActiveCategory(label)}
@@ -152,15 +179,22 @@ export default function AvailableTabs({ items }) {
                   : "bg-[#f4e9d8] text-[#6b5236] hover:bg-[#ecddc0]"
               }`}
             >
-              <span className="mr-1">{iconForCategory(label)}</span>
-              {label} <span className="opacity-70">· {categoryCounts[label]}</span>
+              {label !== "All" && <span className="mr-1">{iconForCategory(label)}</span>}
+              {label}{" "}
+              <span className="opacity-70">· {label === "All" ? inTab.length : categoryCounts[label]}</span>
             </button>
           ))}
         </div>
-        {/* Fade hints on both edges so a scrollable row doesn't look like a
-            dead end; pointer-events-none so they never block taps/scroll. */}
-        <span className="pointer-events-none absolute inset-y-0 left-0 w-6 bg-gradient-to-r from-[#fff5e4] to-transparent" />
-        <span className="pointer-events-none absolute inset-y-0 right-0 w-6 bg-gradient-to-l from-[#fff5e4] to-transparent" />
+
+        <button
+          type="button"
+          onClick={() => scrollChips(1)}
+          disabled={!canScroll.right}
+          aria-label="Scroll categories right"
+          className={arrowClass}
+        >
+          ›
+        </button>
       </div>
       {/* Hides the scrollbar on the chip row in WebKit browsers (Chrome,
           Safari, Edge); the scrollbarWidth/msOverflowStyle inline style above
