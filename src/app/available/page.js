@@ -61,6 +61,7 @@ async function getItems() {
 }
 
 export default async function AvailablePage() {
+  // Keep the sheet's own row order; AvailableTabs splits/filters this itself.
   const items = await getItems();
 
   const availableItems = items.filter(
@@ -76,10 +77,7 @@ export default async function AvailablePage() {
 
       <AutoRefresh seconds={15} />
 
-      <AvailableTabs
-        availableItems={availableItems}
-        otherProducts={otherProducts}
-      />
+      <AvailableTabs items={items} />
 
     </main>
   );
