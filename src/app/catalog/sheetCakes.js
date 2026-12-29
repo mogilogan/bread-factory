@@ -2,7 +2,9 @@
 //
 // SETUP (one time, in Google Sheets):
 //   1. Give the sheet these column headers in row 1 (any order, case-insensitive):
-//        name | color | halfPrice | fullPrice | image
+//        name | color | halfPrice | fullPrice | image | type
+//      - type: "normal" shows the cake under Our Premium Cakes, "customizable"
+//        shows it under Customizable Cakes. Blank counts as normal.
 //      - halfPrice / fullPrice: plain numbers. Leave halfPrice empty if that
 //        cake has no ½ kg size (fullPrice is then used as a flat per-kg rate).
 //        Leave fullPrice empty/0 to show "Price on request".
@@ -111,6 +113,7 @@ export const parseCakesCsv = (csvText) => {
   const halfCol = col("halfprice");
   const fullCol = col("fullprice");
   const imageCol = col("image");
+  const typeCol = col("type");
 
   return rows
     .slice(1)
@@ -123,6 +126,8 @@ export const parseCakesCsv = (csvText) => {
         halfPrice: halfCol > -1 ? toNumberOrNull(cells[halfCol]) : null,
         fullPrice: (fullCol > -1 ? toNumberOrNull(cells[fullCol]) : 0) || 0,
         image: imageCol > -1 ? resolveImageUrl(cells[imageCol]) : "",
+        // "cust" also catches spellings like "custamizable"
+        custom: typeCol > -1 && /^\s*cust/i.test(cells[typeCol] || ""),
       };
     })
     .filter(Boolean);
