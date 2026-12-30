@@ -1,6 +1,6 @@
 "use client";
 import React, { useState } from "react";
-import Cart, { rupees, isValidPickup, ShapeInput, PickupInput } from "./Cart";
+import Cart, { rupees, isValidPickup, PickupInput } from "./Cart";
 
 const MAX_KG = 10;
 
@@ -106,15 +106,14 @@ const CakeCard = ({ cake, onAdd, defaultPickup, buttonLabel }) => {
   const [kg, setKg] = useState(1);
   const [message, setMessage] = useState("");
   const [pickup, setPickup] = useState("");
-  const [shape, setShape] = useState("");
 
   const item = {
     name: cake.name,
+    ref: cake.ref || "",
     custom: Boolean(cake.custom),
     weight: kgLabel(kg),
     price: priceFor(cake, kg),
     message: message.trim(),
-    shape: shape.trim(),
     pickup,
   };
 
@@ -128,7 +127,6 @@ const CakeCard = ({ cake, onAdd, defaultPickup, buttonLabel }) => {
     setOpen(false);
     setKg(1);
     setMessage("");
-    setShape("");
     setPickup("");
   };
 
@@ -150,6 +148,11 @@ const CakeCard = ({ cake, onAdd, defaultPickup, buttonLabel }) => {
             className="relative h-56 sm:h-64"
             style={{ background: `radial-gradient(circle at 50% 40%, #fffaf0 30%, ${cake.color}30)` }}
           >
+            {cake.ref && (
+              <span className="absolute left-3 top-3 z-10 rounded-full bg-white/90 px-2.5 py-1 text-[11px] font-semibold tracking-wide text-[#a8520f] shadow-sm">
+                {cake.ref}
+              </span>
+            )}
             {cake.image ? (
               // Plain <img>, not next/image: cake photo URLs come from the Google
               // Sheet and can be on any host, so they can't be pre-whitelisted
@@ -194,10 +197,6 @@ const CakeCard = ({ cake, onAdd, defaultPickup, buttonLabel }) => {
               <p className="mt-2 text-sm text-[#7a5a3a]">Attach your reference image in the WhatsApp chat after sending your order.</p>
             )}
             <WeightPicker kg={kg} onChange={setKg} />
-
-            <div className="mt-5">
-              <ShapeInput value={shape} onChange={setShape} className="border-[#f5dfba] px-4 py-3" />
-            </div>
 
             <input
               value={message}

@@ -44,8 +44,8 @@ const formatPickup = (value) =>
 const describe = (item, i) =>
   [
     `*${i + 1}. ${item.name}*`,
+    item.ref?.trim() && `• Ref No: ${item.ref.trim()}`,
     `• Weight: ${item.weight}`,
-    item.shape?.trim() && `• Shape/size: ${item.shape.trim()}`,
     item.message.trim() && `• Message on cake: ${item.message.trim()}`,
     item.pickup && `• I will Pickup at: ${formatPickup(item.pickup)}`,
     item.price
@@ -79,67 +79,6 @@ const whatsappMessage = (items, customer) => {
 
 const whatsappLink = (items, customer) =>
   `https://wa.me/919943490921?text=${encodeURIComponent(whatsappMessage(items, customer))}`;
-
-const SHAPES = ["Round", "Square", "Heart", "Rectangle"];
-
-// Text box + an on-page dropdown panel (not the browser's native datalist,
-// which on mobile shows as autocomplete chips above the keyboard instead of
-// a real dropdown). Typing filters the list; picking an option fills the box;
-// the person can still type anything else of their own.
-export const ShapeInput = ({ value, onChange, className = "" }) => {
-  const [open, setOpen] = useState(false);
-  const closeTimer = React.useRef(null);
-
-  const matches = SHAPES.filter((shape) => shape.toLowerCase().includes(value.trim().toLowerCase()));
-
-  const scheduleClose = () => {
-    clearTimeout(closeTimer.current);
-    closeTimer.current = setTimeout(() => setOpen(false), 120);
-  };
-
-  const pick = (shape) => {
-    clearTimeout(closeTimer.current);
-    onChange(shape);
-    setOpen(false);
-  };
-
-  return (
-    <div className="relative">
-      <input
-        value={value}
-        onChange={(e) => {
-          onChange(e.target.value);
-          setOpen(true);
-        }}
-        onFocus={() => setOpen(true)}
-        onBlur={scheduleClose}
-        maxLength={40}
-        aria-label="Cake shape or size"
-        placeholder="Cake shape / size (optional)"
-        autoComplete="off"
-        className={`w-full rounded-xl border bg-white px-3 py-2 text-[#4a2414] ${className}`}
-      />
-      {open && matches.length > 0 && (
-        <ul
-          onMouseDown={(e) => e.preventDefault()}
-          className="absolute z-10 mt-1 w-full overflow-hidden rounded-xl border border-[#f5dfba] bg-white text-left shadow-lg"
-        >
-          {matches.map((shape) => (
-            <li key={shape}>
-              <button
-                type="button"
-                onClick={() => pick(shape)}
-                className="w-full cursor-pointer px-4 py-2 text-[#4a2414] hover:bg-[#fff5e4]"
-              >
-                {shape}
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
-  );
-};
 
 const SLOT_START = 9; // first pickup slot: 9:00 AM
 const SLOT_END = 21; // last pickup slot: 9:00 PM
@@ -264,19 +203,6 @@ const Cart = ({ cart, saveCart, open, setOpen }) => {
               {cart.map((item, i) => (
                 <li key={i} className="rounded-2xl border border-[#f5dfba] bg-white p-4 text-[#4a2414]">
                   <p className="font-semibold">{item.name} · {item.weight}</p>
-
-                  <label className="mt-2 block text-sm">
-                    Cake shape / size
-                    <div className="mt-1">
-                      <ShapeInput
-                        value={item.shape || ""}
-                        onChange={(value) =>
-                          saveCart(cart.map((c, n) => (n === i ? { ...c, shape: value } : c)))
-                        }
-                        className="border-[#c56517]"
-                      />
-                    </div>
-                  </label>
 
                   <label className="mt-2 block text-sm">
                     Message on cake

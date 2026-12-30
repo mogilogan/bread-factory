@@ -2,7 +2,16 @@
 //
 // SETUP (one time, in Google Sheets):
 //   1. Give the sheet these column headers in row 1 (any order, case-insensitive):
-//        name | color | halfPrice | fullPrice | image | type
+//        ref | name | color | halfPrice | fullPrice | image | type
+//      - ref: a unique reference number per cake, e.g. BF-001. To have the
+//        sheet generate this by itself (no typing, no duplicates), put this
+//        formula in the ref cell of row 2 and drag/fill it down for every
+//        row below it:
+//          ="BF-"&TEXT(ROW()-1,"000")
+//        This reads its own row number, so row 2 becomes BF-001, row 3
+//        becomes BF-002, and so on automatically as you add new rows —
+//        just drag the little square at the bottom-right of the cell
+//        down whenever you add a new cake.
 //      - type: "normal" shows the cake under Our Premium Cakes, "customizable"
 //        shows it under Customizable Cakes. Blank counts as normal.
 //      - halfPrice / fullPrice: plain numbers. Leave halfPrice empty if that
@@ -29,8 +38,7 @@
 // If SHEET_CSV_URL is left empty, or the fetch fails for any reason, the
 // catalog silently falls back to the hardcoded list in flavours.js.
 
-//export const SHEET_CSV_URL =
-  //"https://docs.google.com/spreadsheets/d/15UJDXyec5Kjh3gQ_qsKsgqqPHL2ugkDeC8t1R6ULogY/export?format=csv&gid=0";
+
 export const SHEET_CSV_URL =
   "https://docs.google.com/spreadsheets/d/1yRKCLItpmHRwgswUkYtYLw9SmFQaTOjJxpgkjPx2S5M/export?format=csv&gid=0";
 
@@ -114,6 +122,7 @@ export const parseCakesCsv = (csvText) => {
   const fullCol = col("fullprice");
   const imageCol = col("image");
   const typeCol = col("type");
+  const refCol = col("ref");
 
   return rows
     .slice(1)
@@ -122,6 +131,7 @@ export const parseCakesCsv = (csvText) => {
       if (!name) return null;
       return {
         name,
+        ref: refCol > -1 ? (cells[refCol] || "").trim() : "",
         color: (colorCol > -1 && cells[colorCol]?.trim()) || "#a8520f",
         halfPrice: halfCol > -1 ? toNumberOrNull(cells[halfCol]) : null,
         fullPrice: (fullCol > -1 ? toNumberOrNull(cells[fullCol]) : 0) || 0,

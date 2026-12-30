@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import React, { useEffect, useState } from "react";
+import { useAnnouncement } from "./AnnouncementContext";
 
 const links = [
   { href: "/", label: "Home" },
@@ -16,6 +17,7 @@ const Nav = () => {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
   const isHome = pathname === "/";
+  const { openAnnouncement } = useAnnouncement();
 
   useEffect(() => {
     // rAF-throttled: without this, a scroll fires setScrolled on every pixel,
@@ -64,19 +66,35 @@ const Nav = () => {
 
         <ul className="hidden gap-3 md:flex">
           {links.map(({ href, label }) => (
-            <li key={href}>
-              <Link
-                href={href}
-                aria-current={pathname === href ? "page" : undefined}
-                className={`block rounded-full border px-5 py-2.5 text-[13px] font-semibold uppercase tracking-[0.12em] transition-colors duration-300 ${
-                  pathname === href
-                    ? "border-[#a8520f] bg-[#a8520f] text-white"
-                    : "border-transparent text-[#3b1f12] hover:border-[#c56517] hover:text-[#a8520f]"
-                }`}
-              >
-                {label}
-              </Link>
-            </li>
+            <React.Fragment key={href}>
+              {href === "/location" && (
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOpen(false);
+                      openAnnouncement();
+                    }}
+                    className="block cursor-pointer rounded-full border border-transparent px-5 py-2.5 text-[13px] font-semibold uppercase tracking-[0.12em] text-[#3b1f12] transition-colors duration-300 hover:border-[#c56517] hover:text-[#a8520f]"
+                  >
+                    Announcement
+                  </button>
+                </li>
+              )}
+              <li>
+                <Link
+                  href={href}
+                  aria-current={pathname === href ? "page" : undefined}
+                  className={`block rounded-full border px-5 py-2.5 text-[13px] font-semibold uppercase tracking-[0.12em] transition-colors duration-300 ${
+                    pathname === href
+                      ? "border-[#a8520f] bg-[#a8520f] text-white"
+                      : "border-transparent text-[#3b1f12] hover:border-[#c56517] hover:text-[#a8520f]"
+                  }`}
+                >
+                  {label}
+                </Link>
+              </li>
+            </React.Fragment>
           ))}
         </ul>
 
@@ -96,17 +114,33 @@ const Nav = () => {
       {open && (
         <ul className="absolute left-0 top-full z-50 w-full border-b-[3px] border-[#c56517] bg-[#fff5e4] px-4 py-3 shadow-lg md:hidden">
           {links.map(({ href, label }) => (
-            <li key={href}>
-              <Link
-                href={href}
-                onClick={() => setOpen(false)}
-                className={`block rounded-full px-5 py-3 text-sm font-semibold uppercase tracking-[0.12em] ${
-                  pathname === href ? "bg-[#a8520f] text-white" : "text-[#3b1f12]"
-                }`}
-              >
-                {label}
-              </Link>
-            </li>
+            <React.Fragment key={href}>
+              {href === "/location" && (
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOpen(false);
+                      openAnnouncement();
+                    }}
+                    className="block w-full cursor-pointer rounded-full px-5 py-3 text-left text-sm font-semibold uppercase tracking-[0.12em] text-[#3b1f12]"
+                  >
+                    Announcement
+                  </button>
+                </li>
+              )}
+              <li>
+                <Link
+                  href={href}
+                  onClick={() => setOpen(false)}
+                  className={`block rounded-full px-5 py-3 text-sm font-semibold uppercase tracking-[0.12em] ${
+                    pathname === href ? "bg-[#a8520f] text-white" : "text-[#3b1f12]"
+                  }`}
+                >
+                  {label}
+                </Link>
+              </li>
+            </React.Fragment>
           ))}
         </ul>
       )}
