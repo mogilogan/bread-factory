@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 
 // To change photos: put the file in public/assests/slider/ and edit this list.
 const photos = [
-  "Customized birthday doll cake",
+  "Customized birthday doll cakes",
   "Lotus Biscoff Delight",
   "Customized engagement cake",
   "Customized car cake",
